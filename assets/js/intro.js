@@ -6,6 +6,8 @@
     var d = document, w = window, html = d.documentElement;
     if (/bot|crawl|spider|lighthouse|headless|preview|slurp|facebookexternalhit|whatsapp/i.test(navigator.userAgent)) return;
     if (w.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // "עצירת אנימציות" בתפריט הנגישות של האתר (המחלקה מוחלת ב-<head> לפני שהסקריפט רץ)
+    if (html.classList.contains('a11y-reduce-motion')) return;
     if (/[?&]nointro\b/.test(location.search)) return;
     var force = /[?&]intro\b/.test(location.search);
     try { if (!force && sessionStorage.getItem('rk-intro')) return; sessionStorage.setItem('rk-intro', '1'); } catch (e) { if (!force) return; }
