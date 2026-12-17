@@ -394,3 +394,19 @@ details.usecase .uc-t{background:linear-gradient(transparent 56%,var(--ob,#ffd27
 .values-strip.vs-cards .uc-t{background:linear-gradient(transparent 56%,var(--ob) 56%);padding:0 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 @media(max-width:920px){.values-strip.vs-cards{grid-template-columns:1fr 1fr;padding-top:100px}}
 @media(max-width:430px){.values-strip.vs-cards{grid-template-columns:1fr}}
+
+/* ===== ליטוש נגישות ולחיצה (בדיקת web-design-guidelines + make-interfaces-feel-better, 17.12.2026) ===== */
+h1,h2,h3{text-wrap:balance}
+.filter-bar button{transition-property:background-color,color,border-color;transition-duration:.2s}
+.hero-arrow{padding:6px 14px}
+.socials a{width:44px;height:44px}
+footer .flinks a,.crumb a,.sc-page{display:inline-block;padding-block:3px}
+@media(max-width:920px){
+  .hamburger{min-width:44px;min-height:44px;align-items:center;justify-content:center}
+  footer .flinks{gap:4px 10px}
+  footer .flinks a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}
+  .sc-all,.c2-link,.sc-page,.sp-link{min-height:44px;display:inline-flex;align-items:center}
+  .crumb a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 6px}
+  .yt-arrow.yt-prev,.yt-arrow.yt-next{width:44px;height:44px}
+  .filter-bar button,.sp-strip a{min-height:44px}
+}
