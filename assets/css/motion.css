@@ -136,3 +136,13 @@
 /* בנייד הציפור נחה בתוך פס הכותרת (ראה perch ב-motion.js) — לכן מעל הכותרת (z-index 60) */
 @media (max-width:919px){.rk-bird{z-index:61}}
 @media print{.rk-bird,.rk-feather{display:none!important}}
+
+/* משחק "תפסו את הציפור": כשהציפור "נותנת" — אפשר ללחוץ עליה; בועת הדיבור שלה */
+.rk-bird.is-catchable{pointer-events:auto;cursor:pointer}
+.rk-say{position:fixed;left:0;top:0;z-index:63;transform:translate(-50%,6px) scale(.92);opacity:0;pointer-events:none;
+  max-width:min(240px,80vw);padding:7px 13px;border-radius:14px;background:#fff;border:2px solid var(--navy,#0e1830);
+  box-shadow:3px 3px 0 var(--teal,#177c72);color:var(--navy,#0e1830);font:700 .92rem/1.35 'Heebo',sans-serif;
+  text-align:center;direction:rtl;transition:opacity .22s,transform .22s}
+.rk-say.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.rk-say a{pointer-events:auto;color:var(--teal-dark,#0f5f58);text-decoration:underline}
+@media print{.rk-say{display:none!important}}

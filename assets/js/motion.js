@@ -158,6 +158,9 @@
       '<img class="wu" src="/media/bird/wing-up.webp?v=3" alt="" decoding="async">' +
       '</div></div>';
     document.body.appendChild(el);
+    // משחק: לחיצה/נגיעה בציפור (פעיל רק כשהיא "נותנת" — מחלקה is-catchable מדליקה pointer-events)
+    el.addEventListener('click', function(e){ hit(e); });
+    el.addEventListener('touchstart', function(e){ hit(e); }, { passive: false });
     var feathers = [];
     for(var i = 0; i < 12; i++){
       var f = document.createElement('span');
@@ -297,8 +300,132 @@
     f.s = 0.6 + Math.random() * 0.8;
   }
 
+  /* ================= 4ב. משחק "תפסו את הציפור" (16.12.2026) =================
+     במחשב: העכבר מתקרב — הציפור בורחת. אחרי שני ניסיונות היא "מתעייפת" ונותנת ללחוץ עליה,
+     ובלחיצה קופצת לצד השני של המסך. בטלפון: יושבת בפס העליון ומקפצת מדי פעם; בנגיעה בורחת מהאצבע.
+     כל ניסיון = בועת דיבור. אחרי 3 ניסיונות — הזמנה לקבוצת הוואטסאפ (פעם בביקור, rkWaInvite ב-wa-popup.js).
+     בניסיון החמישי — "פרס": קישור לעמוד התוכן החינמי. בהפחתת תנועה אין ציפור ולכן אין משחק. */
+  var SAY = [
+    'כמעט! עוד ניסיון אחד',
+    'גם את המכבים לא תפסו כל כך מהר',
+    'אני ציפור חופשית, כמו ירושלים',
+    'עוד לא הגיע הזמן לתפוס אותי',
+    'אני עפה כבר מימי בית המקדש, אותי לא תתפסו',
+    'רגע, יש פה תוכן חינמי, למה אתם מתעסקים בי?',
+    'ציפור קטנה לחשה לי שיש קבוצת וואטסאפ'
+  ];
+  var fineMouse = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
+  var G = { ox: 0, oy: 0, tx: 0, ty: 0, flip: 0, flipT: 0, hop: 0, tries: 0, near: false, nearN: 0,
+            tired: false, last: 0, mx: -9999, my: -9999, sayEl: null, sayT: 0, nextHop: 4, canHit: false, lastBase: null };
+  if(fineMouse) window.addEventListener('mousemove', function(e){ G.mx = e.clientX; G.my = e.clientY; }, { passive: true });
+
+  function say(text, link){
+    if(!G.sayEl){
+      G.sayEl = document.createElement('div');
+      G.sayEl.className = 'rk-say';
+      G.sayEl.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(G.sayEl);
+    }
+    G.sayEl.innerHTML = '';
+    G.sayEl.appendChild(document.createTextNode(text));
+    if(link){
+      var a = document.createElement('a');
+      a.href = link.href; a.textContent = link.text; a.tabIndex = -1;
+      G.sayEl.appendChild(document.createElement('br')); G.sayEl.appendChild(a);
+    }
+    G.sayEl.classList.add('on');
+    G.sayT = link ? 6 : 2.6;
+  }
+  function placeSay(){
+    if(!G.sayEl || !B) return;
+    var vw = window.innerWidth, bw = G.sayEl.offsetWidth || 200, bh = G.sayEl.offsetHeight || 40;
+    var x = clamp(B.x, bw / 2 + 8, vw - bw / 2 - 8);
+    var above = B.y - B.w * 0.55 - bh - 6;
+    var top = above > (B.hdr || 0) + 4 ? above : B.y + B.w * 0.5 + 6;
+    G.sayEl.style.left = x.toFixed(0) + 'px';
+    G.sayEl.style.top = top.toFixed(0) + 'px';
+  }
+  function attempt(){
+    G.tries++;
+    G.last = 0;
+    if(G.tries === 5){
+      say('טוב, ניצחתם 🙂 יש לכם פרס:', { href: '/tochen-chinami.html', text: 'לסרטונים החינמיים ←' });
+    } else {
+      say(SAY[(G.tries - 1) % SAY.length]);
+    }
+    if(G.tries === 3 && window.rkWaInvite) setTimeout(window.rkWaInvite, 1200);
+  }
+  function burst(n){ for(var i = 0; i < n; i++) emitFeather(); }
+  function hit(e){
+    if(!B || !G.canHit) return;
+    if(e && e.preventDefault) e.preventDefault();
+    attempt();
+    burst(7);
+    if(fineMouse){
+      // קופצת לצד השני של המסך — רק כשהיא בשוליים; באמצע העמוד (למשל על פס ההצגות) קופצת למעלה/למטה, כדי לא לעבור מעל טקסט
+      var vwNow = window.innerWidth;
+      if(G.baseX < vwNow * 0.12 || G.baseX > vwNow * 0.88) G.flipT = G.flipT ? 0 : 1;
+      else G.ty = (G.ty > 0 ? -1 : 1) * 170;
+      G.tired = false; G.nearN = 0;
+    } else {
+      // בטלפון: בורחת הצידה בתוך פס הכותרת וקופצת
+      G.tx = G.tx > 0 ? -1 : 1; G.hop = 1;
+    }
+  }
+
+  function gameAdjust(tg, dt){
+    var vw = window.innerWidth, vh = window.innerHeight;
+    G.last += dt;
+    if(G.sayT > 0){ G.sayT -= dt; if(G.sayT <= 0 && G.sayEl) G.sayEl.classList.remove('on'); else placeSay(); }
+    var playable = !tg.rest;
+    G.baseX = tg.x;
+    // הקפיצה לצד השני — רק בשוליים
+    if(G.flipT && !(tg.x < vw * 0.12 || tg.x > vw * 0.88)) G.flipT = 0;
+    if(fineMouse){
+      var d = Math.sqrt(Math.pow(G.mx - B.x, 2) + Math.pow(G.my - B.y, 2));
+      var R = B.w * 0.7 + 55;
+      if(playable && d < R){
+        if(!G.near){ G.near = true; attempt(); G.nearN++; }
+        if(!G.tired){
+          // בורחת מהעכבר — בעיקר למעלה/למטה (בשוליים אין מקום הצידה בלי להסתיר טקסט)
+          var ay = (B.y - G.my) || 1, ax = (B.x - G.mx) || 0, len = Math.sqrt(ax * ax + ay * ay) || 1;
+          G.ty = clamp(G.ty + (ay / len) * (R - d + 40) * dt * 9, -220, 220);
+          G.tx = clamp(G.tx + (ax / len) * (R - d) * dt * 3, -28, 28);
+        }
+      } else if(d > R + 30 && G.near){
+        G.near = false;
+        if(G.nearN >= 2) G.tired = true; // "מתעייפת" — עכשיו אפשר ללחוץ עליה
+      }
+      if(!G.near && G.last > 2.5){ G.ty *= Math.exp(-dt * 0.9); G.tx *= Math.exp(-dt * 0.9); }
+      if(G.last > 7){ G.flipT = 0; G.tired = false; G.nearN = 0; }
+      G.canHit = playable && G.tired;
+    } else {
+      // טלפון: בפס הכותרת — קפיצה קטנה כל כמה שניות, ונגיעה = בריחה
+      G.canHit = playable && tg.inHeader;
+      if(tg.inHeader){
+        G.nextHop -= dt;
+        if(G.nextHop <= 0){ G.hop = 0.6; G.nextHop = 4 + Math.random() * 4; }
+        tg.x += clamp(G.ox, -1, 1) * 30;
+      }
+      if(G.last > 6){ G.tx = 0; }
+    }
+    G.ox = lerp(G.ox, G.tx, 1 - Math.exp(-dt * 6));
+    G.oy = lerp(G.oy, G.ty, 1 - Math.exp(-dt * 6));
+    G.flip = lerp(G.flip, G.flipT, 1 - Math.exp(-dt * 4));
+    if(G.hop > 0){ G.hop = Math.max(0, G.hop - dt * 1.8); }
+    if(!playable){ G.ox = G.oy = G.tx = G.ty = 0; return; }
+    if(fineMouse){
+      tg.x += G.ox; tg.y += G.oy;
+      tg.x = lerp(tg.x, vw - tg.x, G.flip);
+      tg.y = clamp(tg.y, (B.hdr || 0) + tg.w * 0.7, vh - tg.w * 0.7);
+    }
+    tg.y -= Math.sin(Math.PI * G.hop) * (fineMouse ? 16 : 22);
+  }
+
   function paintBird(y, dt, now){
     var tg = birdTarget(y);
+    gameAdjust(tg, dt);
+    if(G.canHit !== B.canHit){ B.canHit = G.canHit; B.el.classList.toggle('is-catchable', G.canHit); }
     // באוויר — לא נכנסת מתחת לפס הניווט העליון (גם כשהלוגו עצמו כבר גלל אל מתחתיו)
     // (חוץ ממנוחה בתוך פס הכותרת בנייד — שם היא מעל הכותרת, ראה perch ו-motion.css)
     if(y > 2 && !tg.perch && !tg.inHeader) tg.y = Math.max(tg.y, B.hdr + tg.w * BIRD_RATIO * 0.6);
@@ -333,6 +460,7 @@
       var cyc = (now / 1000) % 4.6;
       if(cyc < 0.55) flap = Math.max(flap, 0.32 * Math.sin(Math.PI * cyc / 0.55));
     }
+    if(G.hop > 0) flap = Math.max(flap, 0.7 * Math.sin(Math.PI * G.hop));
     var bob = atRest ? 0 : Math.sin(B.phase) * B.w * 0.03 * B.energy + Math.sin(now / 520) * B.w * 0.02;
 
     var s = B.w / BASE_W;
@@ -379,6 +507,7 @@
     } else if(!on && B){
       B.el.remove();
       B.feathers.forEach(function(f){ f.el.remove(); });
+      if(G.sayEl){ G.sayEl.remove(); G.sayEl = null; }
       B = null;
       logo.src = logoSrc;
       if(footLogo) footLogo.src = footSrc;
