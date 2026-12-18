@@ -365,7 +365,7 @@
       // קופצת לצד השני של המסך — רק כשהיא בשוליים; באמצע העמוד (למשל על פס ההצגות) קופצת למעלה/למטה, כדי לא לעבור מעל טקסט
       var vwNow = window.innerWidth;
       if(G.baseX < vwNow * 0.12 || G.baseX > vwNow * 0.88) G.flipT = G.flipT ? 0 : 1;
-      else G.ty = (G.ty > 0 ? -1 : 1) * 170;
+      else G.ty = (G.ty > 0 ? -1 : 1) * 260;
       G.tired = false; G.nearN = 0;
     } else {
       // בטלפון: בורחת הצידה בתוך פס הכותרת וקופצת
@@ -383,14 +383,14 @@
     if(G.flipT && !(tg.x < vw * 0.12 || tg.x > vw * 0.88)) G.flipT = 0;
     if(fineMouse){
       var d = Math.sqrt(Math.pow(G.mx - B.x, 2) + Math.pow(G.my - B.y, 2));
-      var R = B.w * 0.7 + 55;
+      var R = B.w * 0.7 + 85;
       if(playable && d < R){
         if(!G.near){ G.near = true; attempt(); G.nearN++; }
         if(!G.tired){
           // בורחת מהעכבר — בעיקר למעלה/למטה (בשוליים אין מקום הצידה בלי להסתיר טקסט)
           var ay = (B.y - G.my) || 1, ax = (B.x - G.mx) || 0, len = Math.sqrt(ax * ax + ay * ay) || 1;
-          G.ty = clamp(G.ty + (ay / len) * (R - d + 40) * dt * 9, -220, 220);
-          G.tx = clamp(G.tx + (ax / len) * (R - d) * dt * 3, -28, 28);
+          G.ty = clamp(G.ty + (ay / len) * (R - d + 90) * dt * 26, -360, 360);
+          G.tx = clamp(G.tx + (ax / len) * (R - d + 40) * dt * 8, -55, 55);
         }
       } else if(d > R + 30 && G.near){
         G.near = false;
@@ -405,13 +405,13 @@
       if(tg.inHeader){
         G.nextHop -= dt;
         if(G.nextHop <= 0){ G.hop = 0.6; G.nextHop = 4 + Math.random() * 4; }
-        tg.x += clamp(G.ox, -1, 1) * 30;
+        tg.x += clamp(G.ox, -1, 1) * 58;
       }
       if(G.last > 6){ G.tx = 0; }
     }
-    G.ox = lerp(G.ox, G.tx, 1 - Math.exp(-dt * 6));
-    G.oy = lerp(G.oy, G.ty, 1 - Math.exp(-dt * 6));
-    G.flip = lerp(G.flip, G.flipT, 1 - Math.exp(-dt * 4));
+    G.ox = lerp(G.ox, G.tx, 1 - Math.exp(-dt * 14));
+    G.oy = lerp(G.oy, G.ty, 1 - Math.exp(-dt * 14));
+    G.flip = lerp(G.flip, G.flipT, 1 - Math.exp(-dt * 7));
     if(G.hop > 0){ G.hop = Math.max(0, G.hop - dt * 1.8); }
     if(!playable){ G.ox = G.oy = G.tx = G.ty = 0; return; }
     if(fineMouse){
@@ -419,7 +419,7 @@
       tg.x = lerp(tg.x, vw - tg.x, G.flip);
       tg.y = clamp(tg.y, (B.hdr || 0) + tg.w * 0.7, vh - tg.w * 0.7);
     }
-    tg.y -= Math.sin(Math.PI * G.hop) * (fineMouse ? 16 : 22);
+    tg.y -= Math.sin(Math.PI * G.hop) * (fineMouse ? 22 : 30);
   }
 
   function paintBird(y, dt, now){
@@ -429,7 +429,8 @@
     // באוויר — לא נכנסת מתחת לפס הניווט העליון (גם כשהלוגו עצמו כבר גלל אל מתחתיו)
     // (חוץ ממנוחה בתוך פס הכותרת בנייד — שם היא מעל הכותרת, ראה perch ו-motion.css)
     if(y > 2 && !tg.perch && !tg.inHeader) tg.y = Math.max(tg.y, B.hdr + tg.w * BIRD_RATIO * 0.6);
-    var k = tg.rest && (y < 2 || tg.perch) ? 1 - Math.exp(-dt * 14) : 1 - Math.exp(-dt * 5.5);
+    var fleeing = Math.abs(G.oy - G.ty) > 4 || Math.abs(G.ox - G.tx) > 0.05 || Math.abs(G.flip - G.flipT) > 0.02 || G.hop > 0;
+    var k = tg.rest && (y < 2 || tg.perch) ? 1 - Math.exp(-dt * 14) : 1 - Math.exp(-dt * (fleeing ? 16 : 5.5));
     if(!B.ready){ B.x = tg.x; B.y = tg.y; B.w = tg.w; B.ready = true; k = 1; }
     var nx = lerp(B.x, tg.x, k), ny = lerp(B.y, tg.y, k), nw = lerp(B.w, tg.w, k);
     // בלוגו: נצמדת בדיוק (בלי השהיה), כדי שהלוגו ייראה שלם
